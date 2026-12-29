@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'unsafe-inline'; base-uri 'none'">
+<title>PlumeTrace · Frame review</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#0b1018;--card:#131c27;--line:#293645;--soft:#9fb0c1;--mint:#59e3c1;--gold:#ffb66b}
+body{background:var(--bg);color:#f0f5fb;font:16px/1.5 system-ui,sans-serif;margin:0}
+main{max-width:1280px;margin:auto;padding:24px 38px 28px}
+header,.row,.title,.controls,.pill,.checks>div,.ticks,.bar{display:flex;align-items:center}
+header{gap:12px;border-bottom:1px solid var(--line);padding-bottom:21px}
+.brand{font-weight:700;letter-spacing:-.8px;font-size:24px}
+.sub{border-left:1px solid var(--line);padding-left:16px;margin-left:6px}
+code,.mono,.pill,.ticks,.tag{font:14px/1.4 ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums}
+.sub,.meta,small,.ticks,.label,footer{color:var(--soft);font-size:14px}
+.meta{margin-left:auto}
+.title{margin:24px 0 17px;justify-content:space-between;gap:16px}
+h1,h2,p{margin:0}h1{font-size:27px;letter-spacing:-.65px;font-weight:600}h2{font-size:18px;letter-spacing:-.2px}
+.pill{color:var(--gold);gap:9px;font-size:13px;background:#2d251e;padding:6px 12px;border-radius:6px}
+.pill:before{content:"";width:7px;height:7px;background:currentColor;border-radius:50%}
+.layout{display:grid;grid-template-columns:minmax(0,1.95fr) minmax(324px,1fr);gap:18px}
+.card{border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden}
+.viewer{display:flex;flex-direction:column}
+.view{position:relative;flex:auto;background:#030608;display:grid;place-items:center;min-height:230px}
+canvas{width:100%;max-height:58vh;display:block;object-fit:contain}
+.bar{justify-content:space-between;gap:8px;padding:11px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.bar code{color:var(--mint)}.controls{gap:8px;flex-wrap:wrap}
+button,select{font:500 14px system-ui;background:#1c2937;border:1px solid #344355;color:#f5f8fc;cursor:pointer;border-radius:7px;padding:8px 11px;min-height:36px}
+button:hover,select:hover{border-color:var(--mint)}button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold)}
+#play{color:#091c20;border-color:var(--mint);background:var(--mint);font-weight:700;min-width:74px}
+#first{margin-left:auto;color:var(--gold)}.timeline{padding:13px 19px 17px}
+#range{width:100%;accent-color:var(--mint);margin:0;height:20px;cursor:pointer}
+.ticks{justify-content:space-between;font-size:12px;margin-bottom:12px}
+.tickbar{position:relative;height:6px;margin:0 8px}
+.tickbar i{position:absolute;background:var(--gold);width:2px;height:7px}
+.panel{padding:22px;display:flex;flex-direction:column}
+.row{justify-content:space-between;gap:12px}
+.tag{font-size:12px;letter-spacing:1.1px;color:var(--soft);text-transform:uppercase}
+.checks{margin:13px 0 10px}.checks>div{gap:11px;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}
+.checks b{background:#1b2c38;display:grid;place-items:center;width:32px;height:32px;border-radius:7px;color:#bad1dc;font:italic 20px Georgia}
+.checks code{margin-left:auto;color:var(--mint)}
+#formula{border-radius:7px;padding:11px;background:#0d1620;color:var(--mint);text-align:center;margin:5px 0 22px}
+#steps{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:12px 0}
+#steps i{border-radius:4px;height:8px;background:#2b3947}
+#steps i.on{background:var(--mint)}
+#status{font-size:15px;color:#c5d1dc;min-height:49px}
+#paths{color:var(--soft);font-size:13px;margin:8px 0 20px;overflow-wrap:anywhere}
+.stats{margin-top:auto;display:grid;grid-template-columns:1.35fr 1fr 1fr;border-top:1px solid var(--line);padding-top:17px;gap:5px}
+.stats strong{font-size:23px;display:block;font-weight:600;letter-spacing:-.5px}
+.stats small{font-size:12px}
+footer{display:flex;justify-content:space-between;margin-top:17px;gap:12px;flex-wrap:wrap;font-size:13px}
+.keys{color:var(--mint)}
+@media(max-width:860px){main{padding:17px}.layout{grid-template-columns:1fr}.sub{display:none}.title{flex-wrap:wrap;margin-top:16px}.view{min-height:110px}.panel{padding:18px}h1{font-size:22px}.meta{font-size:12px}button,select{padding:7px 9px;font-size:13px}#first{margin-left:0}.bar code{font-size:12px}}
+</style></head>
+<body><main>
+<header><svg viewBox="0 0 40 40" width="35" height="35" aria-hidden="true" fill="none" stroke="#59e3c1" stroke-linecap="round" stroke-width="3.3"><path d="M5 29C5 13 24 23 25 6M12 34C12 23 32 30 33 11M4 18C6 10 14 16 16 6"/></svg><span class="brand">PlumeTrace</span><span class="sub">Offline video review</span><span id="meta" class="meta mono"></span></header>
+<div class="title"><h1>Frame inspection</h1><span id="badge" class="pill" role="status"></span></div>
+<div class="layout">
+<div class="card viewer">
+<div class="bar"><code id="number"></code><select id="layer" aria-label="Overlay"><option value="loc">Refined box</option><option value="both">Prior + refined</option><option value="boxes">All candidates</option><option value="none">No overlay</option></select></div>
+<div class="view"><canvas id="image" aria-label="Decoded video with selected overlay"></canvas></div>
+<div class="timeline">
+<div id="marks" class="tickbar"></div><input aria-label="Video frame" type="range" id="range" min="0" value="0" step="1">
+<div class="ticks"><span id="start"></span><span id="legend">Amber ticks mark triggers</span><span id="end"></span></div>
+<div class="controls"><button id="play">Play</button><button id="back" aria-label="Previous frame">←</button><button id="next" aria-label="Next frame">→</button><select id="speed" aria-label="Speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option></select><button id="first">First trigger</button></div>
+</div></div>
+<div class="card panel">
+<div class="row"><h2>Region evidence</h2><span class="tag" id="branch"></span></div>
+<div class="checks"><div><b>p</b> Motion &amp; extent <code id="p"></code></div><div><b>q</b> Color profile <code id="q"></code></div><div><b>r</b> Texture or spread <code id="r"></code></div></div>
+<div class="mono" id="formula"></div>
+<div class="row"><h2>Path length</h2><code id="count"></code></div>
+<div id="steps"><i></i><i></i><i></i><i></i><i></i></div>
+<p id="status"></p><p class="mono" id="paths"></p>
+<div class="stats"><div><strong id="time"></strong><small>First trigger</small></div><div><strong id="alerts"></strong><small>Triggers</small></div><div><strong id="groups"></strong><small>Notifications</small></div></div>
+</div></div>
+<footer><span id="window"></span><span class="keys">← → Step through frames &nbsp; · &nbsp; Space to play</span></footer>
+</main>
+<script>
+const data=__TRACE__;
+const f=data.trace, byId=id=>document.getElementById(id), put=(id,v)=>byId(id).textContent=v;
+const cv=byId('image'),ctx=cv.getContext('2d'),seek=byId('range');
+const sec=t=>t.toFixed(3)+' s';
+let current=0, timer=null, version=0;
+cv.width=data.width;cv.height=data.height;
+seek.max=f.length-1;
+put('meta',data.width+' × '+data.height+'  /  '+Number(data.fps.toFixed(2))+' fps');
+put('time',data.first_frame?sec(data.first_s):'—');put('alerts',data.events);put('groups',data.notifications);
+put('start',sec(f[0].time));put('end',sec(f[f.length-1].time));
+put('window','Frames '+f[0].frame+'–'+f[f.length-1].frame+' of '+data.frames+'  ·  Totals cover the full clip');
+byId('first').disabled=!data.first_frame;
+f.forEach((r,i)=>{if(r.alarm){const tick=document.createElement('i');tick.style.left=(100*i/Math.max(1,f.length-1))+'%';byId('marks').append(tick)}});
+function draw(idx){
+ current=Math.min(f.length-1,Math.max(0,idx));seek.value=current;
+ const r=f[current],serial=++version;
+ put('number','Frame '+r.frame+' / '+data.frames+'   ·   '+sec(r.time));
+ put('branch',['No region','Pixel','White','Blue','Dark'][r.mode]);
+ for(const key of ['p','q','r']){put(key,r[key]?'1  PASS':'0  FAIL');byId(key).style.color=r[key]?'var(--mint)':'var(--soft)'}
+ put('formula','p ∧ q ∧ r   =   '+r.p+' ∧ '+r.q+' ∧ '+r.r+'   =   '+r.candidate);
+ put('count',r.state+' / 5');[...byId('steps').children].forEach((el,i)=>el.classList.toggle('on',i<r.state));
+ put('paths','Endpoint lengths   '+(r.lengths.join(' · ')||'—'));
+ put('badge',r.alarm?(r.notify?'Trigger · New notification':'Trigger · Same group'):r.state===5?'Alert held':r.state?'Candidate':'Monitoring');
+ byId('badge').style.color=r.alarm?'var(--gold)':'var(--mint)';
+ put('status',r.alarm?(r.notify?'A path reached five frames. A new notification group opens.':'A new endpoint reached five. This trigger joins the current group.'):r.state===5?'A longer path is still active. No new trigger on this frame.':r.state?'A candidate is active. No path has reached five frames yet.':'No component passed all three tests in this frame.');
+ byId('back').disabled=current===0;byId('next').disabled=current===f.length-1;
+ const img=new Image(),layer=byId('layer').value;
+ put('legend',layer==='both'?'Dashed prior · Solid refined':'Amber ticks mark triggers');
+ img.onload=()=>{
+ if(serial!==version)return;
+ ctx.drawImage(img,0,0,cv.width,cv.height);
+ function box(b,prior=false){
+  if(b[2]<=0||b[3]<=0)return;
+  const unit=Math.max(1,cv.width/600);
+  ctx.setLineDash(prior?[6*unit,5*unit]:[]);ctx.lineWidth=4*unit;ctx.strokeStyle='#111b';ctx.strokeRect(...b);
+  ctx.lineWidth=2.2*unit;ctx.strokeStyle=prior?'#fff':r.state===5?'#ffb344':'#36ffcf';ctx.strokeRect(...b)
+ }
+ if(layer==='both')box(r.prev,true);
+ if(layer==='loc'||layer==='both')box(r.loc);
+ if(layer==='boxes')r.boxes.forEach(b=>box(b));
+ };
+ img.src='data:image/jpeg;base64,'+r.image;
+}
+function stop(){clearTimeout(timer);timer=null;put('play','Play')}
+function jump(i){stop();draw(i)}
+function schedule(){
+ if(current===f.length-1){stop();return}
+ const delay=1000*(f[current+1].time-f[current].time)/Number(byId('speed').value);
+ timer=setTimeout(()=>{draw(current+1);schedule()},Math.max(8,delay))
+}
+function toggle(){if(timer!==null){stop();return}if(current===f.length-1)draw(0);put('play','Pause');schedule()}
+byId('play').onclick=toggle;byId('back').onclick=()=>jump(current-1);byId('next').onclick=()=>jump(current+1);
+byId('first').onclick=()=>jump(data.first_frame-f[0].frame);seek.oninput=()=>jump(Number(seek.value));
+byId('layer').onchange=()=>draw(current);
+document.addEventListener('keydown',e=>{
+ if(e.target.matches('select,input')||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();jump(current+(e.key==='ArrowLeft'?-1:1))}
+ if(e.code==='Space'&&!e.target.matches('button')){e.preventDefault();toggle()}
+});
+draw(data.focus-f[0].frame);
+</script></body></html>
